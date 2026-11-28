@@ -34,6 +34,16 @@ try {
 } catch { /* storage unavailable */ }
 updateRomLabel();
 
+// If the site ships a ROM at roms/48.rom, use it when the user hasn't loaded one.
+if (!spec.hasRealRom) {
+  fetch('roms/48.rom').then((r) => (r.ok ? r.arrayBuffer() : null)).then((buf) => {
+    if (!buf || buf.byteLength !== 16384 || spec.hasRealRom) return;
+    spec.setRom(new Uint8Array(buf));
+    spec.reset();
+    updateRomLabel();
+  }).catch(() => { /* no bundled ROM */ });
+}
+
 // ---------------- file loading ----------------
 async function handleFile(file) {
   try {

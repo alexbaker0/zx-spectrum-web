@@ -3,6 +3,7 @@
 *.sna
 *.tap
 *.rom
+!roms/48.rom
 *.bin
 *.com
 node_modules/

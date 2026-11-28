@@ -38,9 +38,15 @@ Without a real ROM there is no BASIC, so the emulator boots a tiny ROM of its ow
 * an original 5×7 character set at `$3D00` for games that print with the ROM font,
 * `RET` everywhere else, so stray calls into ROM routines return harmlessly.
 
-Most machine-code snapshots run fine with it. To use BASIC or load `.tap` files,
-open a 16 KB 48K ROM image (`.rom`). It is saved in the browser's localStorage,
-and **Help → Forget saved ROM** removes it.
+Most machine-code snapshots run fine with it. To use BASIC or load `.tap` files
+you need the real 48K ROM, in either of these ways:
+
+* **Per browser:** open a 16 KB `.rom` file. It is saved in localStorage, and
+  **Help → Forget saved ROM** removes it.
+* **For everyone:** commit it as `roms/48.rom`. The page loads it at startup.
+  Amstrad, which owns the Spectrum ROM copyright, allows it to be distributed
+  with emulators as long as the copyright message is left intact. The file
+  ships with emulators such as Fuse.
 
 ## Controls
 
