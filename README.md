@@ -62,6 +62,13 @@ file. It is saved in this browser, and **Help → Forget saved ROM** removes it.
 | Arrow keys | Kempston directions when the checkbox is ticked, otherwise cursor keys (CAPS + 5–8) |
 | Tab / Numpad 0 | Kempston fire |
 | Gamepad | D-pad or left stick, face buttons fire |
+| Touch | On-screen pad (8-way, slide between directions), FIRE, quick keys and a full 40-key keyboard (**⌨ Keys**). CAPS and SYM latch for the next key. Shown automatically on touch screens; toggle with **Touch controls**. |
+
+## My games
+
+Every file you open is kept in a **My games** shelf under the controls, so it
+starts again with one tap. Files are stored in the browser's IndexedDB on that
+device only. Nothing is uploaded, and **×** removes a file.
 
 ## Making a snapshot from a SkoolKit disassembly
 
@@ -107,5 +114,7 @@ src/loaders.js    .z80 / .sna / .tap / .rom loaders
 src/stubrom.js    replacement ROM used when no real ROM is loaded
 src/font.js       original character set for the stub ROM
 src/main.js       UI, input, audio and the 50 Hz main loop
+src/touch.js      on-screen joystick, fire button and keyboard
+src/library.js    "My games" shelf (IndexedDB)
 test/zex.mjs      ZEXDOC/ZEXALL runner
 ```

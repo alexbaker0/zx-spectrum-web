@@ -1,5 +1,7 @@
 import { Spectrum, SCREEN_W, SCREEN_H } from './spectrum.js';
 import { loadFile } from './loaders.js';
+import { saveGame, listGames, getGame, deleteGame, markPlayed } from './library.js';
+import { initTouch } from './touch.js';
 
 const spec = new Spectrum();
 const $ = (id) => document.getElementById(id);
@@ -75,7 +77,16 @@ fetch('roms/48.rom').then((r) => (r.ok ? r.arrayBuffer() : null)).then((buf) => 
 async function handleFile(file) {
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const kind = loadFile(spec, file.name, bytes);
+    await runBytes(file.name, bytes, true);
+  } catch (e) {
+    status(e.message, true);
+  }
+}
+
+// Load a file's bytes into the machine. remember = add it to "My games".
+async function runBytes(name, bytes, remember) {
+  try {
+    const kind = loadFile(spec, name, bytes);
     if (kind === 'rom') {
       if (bytes.length !== 16384) throw new Error('A 48K ROM image must be exactly 16384 bytes');
       try { localStorage.setItem(ROM_KEY, toB64(bytes)); } catch { /* ignore */ }
@@ -83,22 +94,63 @@ async function handleFile(file) {
       refreshRomOptions();
       romSelect.value = 'basic';
       applyRomChoice();
-      status(`ROM loaded from ${file.name}. It will be remembered in this browser.`);
-    } else if (kind === 'tape') {
-      status(`Tape ${file.name} inserted. Typing LOAD "" for you…`);
+      status(`ROM loaded from ${name}. It will be remembered in this browser.`);
+      return;
+    }
+    if (kind === 'tape') {
+      status(`Tape ${name} inserted. Typing LOAD "" for you…`);
       autoTypeLoad();
     } else {
-      status(`Running ${file.name}`);
+      status(`Running ${name}`);
     }
     $('overlay').hidden = true;
     paused = false;
     $('pauseBtn').textContent = 'Pause';
     spec.releaseAllKeys();
+    touch.releaseAll();
     canvas.focus();
+    try {
+      if (remember) await saveGame(name, bytes); else await markPlayed(name);
+      renderShelf();
+    } catch { /* storage unavailable */ }
   } catch (e) {
     status(e.message, true);
   }
 }
+
+// ---------------- My games shelf ----------------
+async function renderShelf() {
+  const list = $('shelfList');
+  let games = [];
+  try { games = await listGames(); } catch { /* no IndexedDB */ }
+  list.replaceChildren();
+  $('shelfEmpty').hidden = games.length > 0;
+  for (const g of games) {
+    const item = document.createElement('div');
+    item.className = 'game';
+    const play = document.createElement('button');
+    play.className = 'play';
+    play.textContent = g.name.replace(/\.[^.]+$/, '');
+    play.title = `Play ${g.name}`;
+    play.addEventListener('click', async () => {
+      const rec = await getGame(g.name);
+      if (rec) runBytes(rec.name, new Uint8Array(rec.bytes), false);
+    });
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.textContent = '×';
+    del.title = `Remove ${g.name} from this device`;
+    del.setAttribute('aria-label', `Remove ${g.name}`);
+    del.addEventListener('click', async () => {
+      if (!confirm(`Remove ${g.name} from My games?`)) return;
+      await deleteGame(g.name);
+      renderShelf();
+    });
+    item.append(play, del);
+    list.append(item);
+  }
+}
+renderShelf();
 
 $('fileInput').addEventListener('change', (e) => { if (e.target.files[0]) handleFile(e.target.files[0]); e.target.value = ''; });
 $('openBtn').addEventListener('click', () => $('fileInput').click());
@@ -161,6 +213,19 @@ const CURSOR_KEYS = {
 const JOY_KEYS = { ArrowRight: 1, ArrowLeft: 2, ArrowDown: 4, ArrowUp: 8, Tab: 16, Numpad0: 16 };
 
 const pressed = new Set();
+const touch = initTouch($('touch'), () => { startAudio(); refreshInput(); });
+const touchToggle = $('touchToggle');
+function setTouchVisible(on) {
+  $('touch').hidden = !on;
+  touchToggle.checked = on;
+  try { localStorage.setItem('zxweb.touch', on ? '1' : '0'); } catch { /* ignore */ }
+}
+{
+  let pref = null;
+  try { pref = localStorage.getItem('zxweb.touch'); } catch { /* ignore */ }
+  setTouchVisible(pref === null ? matchMedia('(pointer: coarse)').matches : pref === '1');
+}
+touchToggle.addEventListener('change', (e) => setTouchVisible(e.target.checked));
 let gamepadBits = 0;
 let autoKeys = []; // injected key matrix entries from the auto-typer
 
@@ -174,6 +239,17 @@ function refreshInput() {
     if (k) apply(k);
   }
   apply(autoKeys);
+  apply(touch.keys());
+  const tj = touch.joy();
+  if (joystickMode) joy |= tj;
+  else {
+    // Without Kempston, the pad acts as cursor keys and fire as 0
+    if (tj & 2) apply([CAPS, [3, 4]]);
+    if (tj & 4) apply([CAPS, [4, 4]]);
+    if (tj & 8) apply([CAPS, [4, 3]]);
+    if (tj & 1) apply([CAPS, [4, 2]]);
+    if (tj & 16) apply([[4, 0]]);
+  }
   spec.kempston = joy;
 }
 
