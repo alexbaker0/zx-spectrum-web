@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZX Spectrum Web</title>
+<style>
+  :root {
+    --scale: 2;
+    --bg: #111318;
+    --panel: #1b1e26;
+    --text: #e6e6e6;
+    --muted: #9aa0ad;
+    --accent: #00d7d7;
+    --err: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+    padding: 16px;
+  }
+  h1 { font-size: 18px; margin: 0 0 12px; letter-spacing: .5px; }
+  h1 .stripe { display: inline-block; width: 40px; height: 12px; margin-left: 8px; vertical-align: middle;
+    background: linear-gradient(105deg, transparent 0 20%, #d70000 20% 35%, #d7d700 35% 50%, #00d700 50% 65%, #00d7d7 65% 80%, transparent 80%); }
+  .stage { position: relative; max-width: 100%; }
+  canvas {
+    display: block; image-rendering: pixelated; image-rendering: crisp-edges;
+    width: calc(320px * var(--scale)); max-width: 100%; height: auto; aspect-ratio: 320 / 256;
+    background: #000; outline: none; border-radius: 4px;
+  }
+  #overlay {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; background: rgba(0,0,0,.78); border-radius: 4px; cursor: pointer; text-align: center; padding: 16px;
+  }
+  #overlay[hidden] { display: none; }
+  #overlay strong { font-size: 18px; }
+  body.dragging canvas { outline: 3px dashed var(--accent); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin: 12px 0 4px; max-width: 680px; }
+  button, select {
+    background: var(--panel); color: var(--text); border: 1px solid #333846; border-radius: 6px;
+    padding: 6px 12px; font: inherit; cursor: pointer;
+  }
+  button:hover, select:hover { border-color: var(--accent); }
+  label { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); cursor: pointer; }
+  #status { min-height: 1.5em; color: var(--muted); text-align: center; }
+  #status.error { color: var(--err); }
+  #romState { font-size: 12px; color: var(--muted); }
+  details { max-width: 680px; width: 100%; margin-top: 12px; background: var(--panel); border-radius: 6px; padding: 8px 12px; }
+  summary { cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 2px 6px; border-top: 1px solid #2a2e39; vertical-align: top; }
+  td:first-child { white-space: nowrap; color: var(--accent); }
+  code { background: #0c0d11; padding: 1px 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+  <h1>ZX Spectrum 48K <span class="stripe"></span></h1>
+
+  <div class="stage">
+    <canvas id="screen" tabindex="0" aria-label="Spectrum screen"></canvas>
+    <div id="overlay">
+      <strong>Drop a .z80, .sna or .tap file here</strong>
+      <span>or click to choose one</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="openBtn">Open file…</button>
+    <button id="resetBtn">Reset</button>
+    <button id="pauseBtn">Pause</button>
+    <label><input type="checkbox" id="joyToggle" checked> Arrows = Kempston (Tab fires)</label>
+    <label><input type="checkbox" id="soundToggle" checked> Sound</label>
+    <select id="scaleSelect" aria-label="Scale">
+      <option value="1">1×</option>
+      <option value="2" selected>2×</option>
+      <option value="3">3×</option>
+    </select>
+  </div>
+  <div id="status">Ready</div>
+  <div id="romState"></div>
+  <input type="file" id="fileInput" accept=".z80,.sna,.tap,.rom" hidden>
+
+  <details>
+    <summary>Help</summary>
+    <p>Load a game you own as a <code>.z80</code> or <code>.sna</code> snapshot (runs straight away) or a
+      <code>.tap</code> tape image (needs a real 48K ROM; <code>LOAD ""</code> is typed for you and the tape loads instantly).</p>
+    <p>No ROM is bundled. A small built-in stub ROM handles the frame interrupt so most snapshots run without one.
+      To use BASIC or tapes, open a 16&nbsp;KB <code>.rom</code> file; it is remembered in this browser.
+      <button id="clearRomBtn">Forget saved ROM</button></p>
+    <table>
+      <tr><td>Letters, digits, Enter, Space</td><td>Same Spectrum key</td></tr>
+      <tr><td>Shift</td><td>CAPS SHIFT</td></tr>
+      <tr><td>Ctrl / Left Alt</td><td>SYMBOL SHIFT</td></tr>
+      <tr><td>Backspace</td><td>DELETE (CAPS + 0)</td></tr>
+      <tr><td>Arrow keys</td><td>Kempston joystick when the box is ticked, otherwise cursor keys (CAPS + 5–8)</td></tr>
+      <tr><td>Tab / Numpad 0</td><td>Kempston fire</td></tr>
+      <tr><td>Gamepad</td><td>D-pad or left stick plus face buttons as Kempston</td></tr>
+      <tr><td>, . " - = ; /</td><td>Typed with SYMBOL SHIFT for you</td></tr>
+    </table>
+  </details>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

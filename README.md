@@ -1,0 +1,102 @@
+# ZX Spectrum Web
+
+A ZX Spectrum 48K emulator that runs in a browser tab. It is plain JavaScript
+(ES modules) with no build step and no dependencies.
+
+The repository contains **no game code and no Sinclair ROM**. You load your own
+files at runtime: drop them on the page or use **Open file…**.
+
+## Running it
+
+ES modules need to be served over HTTP, so opening `index.html` straight from
+disk won't work. Any static server will do:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000>. GitHub Pages works too: enable Pages for the
+`main` branch, root folder.
+
+## What it emulates
+
+| Part | Details |
+| --- | --- |
+| CPU | Z80 core with documented and common undocumented behaviour (IXh/IXl, SLL, DDCB register copies, X/Y flags). Passes ZEXDOC. |
+| Video | 256×192 bitmap with attributes, BRIGHT and FLASH, and a 32-pixel border whose colour is tracked per scanline. |
+| Timing | 69,888 T-states per frame, maskable interrupt at the start of each 50 Hz frame (IM 1 and IM 2). No memory contention. |
+| Input | Keyboard matrix on port `$FE`, Kempston joystick on port `$1F` (arrow keys + Tab, or a gamepad). |
+| Sound | 1-bit beeper, box-filtered to the audio sample rate and played through an AudioWorklet. |
+| Files | `.z80` (v1, v2, v3; 48K only), `.sna` (48K), `.tap` (instant load via a trap on the ROM's LD-BYTES routine), `.rom`. |
+
+### The stub ROM
+
+Without a real ROM there is no BASIC, so the emulator boots a tiny ROM of its own
+(`src/stubrom.js`). It provides:
+
+* an IM 1 interrupt handler at `$0038` that advances the `FRAMES` system variable,
+* an original 5×7 character set at `$3D00` for games that print with the ROM font,
+* `RET` everywhere else, so stray calls into ROM routines return harmlessly.
+
+Most machine-code snapshots run fine with it. To use BASIC or load `.tap` files,
+open a 16 KB 48K ROM image (`.rom`). It is saved in the browser's localStorage,
+and **Help → Forget saved ROM** removes it.
+
+## Controls
+
+| PC | Spectrum |
+| --- | --- |
+| Letters, digits, Enter, Space | Same key |
+| Shift | CAPS SHIFT |
+| Ctrl / Left Alt | SYMBOL SHIFT |
+| Backspace | DELETE (CAPS + 0) |
+| Arrow keys | Kempston directions when the checkbox is ticked, otherwise cursor keys (CAPS + 5–8) |
+| Tab / Numpad 0 | Kempston fire |
+| Gamepad | D-pad or left stick, face buttons fire |
+
+## Making a snapshot from a SkoolKit disassembly
+
+If you have a [SkoolKit](https://skoolkit.ca) `.skool` disassembly of a program,
+you can rebuild a runnable snapshot from it with SkoolKit's own tools:
+
+```bash
+pip install skoolkit
+```
+
+```bash
+skool2bin.py -s game.skool game.bin
+```
+
+`-s` applies the `@ssub` directives. Some disassemblies use these to relocate
+data that originally lived in a cartridge or ROM, so leave it off and the game
+may draw garbage. `skool2bin.py` prints the start address it used. Pass it to
+`bin2sna.py` as `-o`, together with the program's entry point:
+
+```bash
+bin2sna.py -o START -s ENTRY -p STACK -S im=1 -S iff=1 game.bin game.z80
+```
+
+Then drop `game.z80` onto the page. The entry point is usually given by an
+`@start` directive near the top of the `.skool` file.
+
+## Tests
+
+The CPU can be checked with the standard ZEXDOC exerciser (a CP/M program,
+not included):
+
+```bash
+node test/zex.mjs path/to/zexdoc.com
+```
+
+## Layout
+
+```
+index.html        page and styles
+src/z80.js        Z80 CPU
+src/spectrum.js   48K machine: memory, ULA, border, keyboard, beeper, Kempston, tape trap
+src/loaders.js    .z80 / .sna / .tap / .rom loaders
+src/stubrom.js    replacement ROM used when no real ROM is loaded
+src/font.js       original character set for the stub ROM
+src/main.js       UI, input, audio and the 50 Hz main loop
+test/zex.mjs      ZEXDOC/ZEXALL runner
+```

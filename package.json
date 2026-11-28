@@ -1,0 +1,12 @@
+{
+  "name": "zx-spectrum-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A ZX Spectrum 48K emulator that runs in the browser",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test:zex": "node test/zex.mjs"
+  },
+  "license": "MIT"
+}

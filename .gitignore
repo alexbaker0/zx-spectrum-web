@@ -1,0 +1,8 @@
+# Game files and ROM images are loaded at runtime, never committed
+*.z80
+*.sna
+*.tap
+*.rom
+*.bin
+*.com
+node_modules/
