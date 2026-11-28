@@ -21,28 +21,55 @@ function status(msg, isError = false) {
   el.classList.toggle('error', isError);
 }
 function updateRomLabel() {
-  $('romState').textContent = spec.hasRealRom ? '48K ROM loaded' : 'Built-in stub ROM (snapshots only)';
+  $('romState').textContent = spec.hasRealRom
+    ? 'Sinclair 48K ROM (© 1982 Sinclair Research, distributed with permission of Amstrad)'
+    : 'Built-in stub ROM: runs snapshots, no BASIC';
 }
 
-// ---------------- ROM persistence ----------------
+// ---------------- ROM selection ----------------
+// realRom is the user's saved ROM if any, otherwise the one shipped at roms/48.rom.
 const ROM_KEY = 'zxweb.rom';
 function toB64(bytes) { let s = ''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s); }
 function fromB64(str) { const s = atob(str); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+let realRom = null, bundledRom = null;
+const romSelect = $('romSelect');
+
+function refreshRomOptions() {
+  const opt = romSelect.querySelector('option[value="basic"]');
+  opt.disabled = !realRom;
+  opt.textContent = realRom ? '48K BASIC' : '48K BASIC (no ROM)';
+  if (!realRom) romSelect.value = 'stub';
+}
+
+// Boot the machine with the chosen ROM.
+function applyRomChoice() {
+  const basic = romSelect.value === 'basic' && realRom;
+  spec.setRom(basic ? realRom : null);
+  spec.reset();
+  updateRomLabel();
+  $('overlay').hidden = !!basic;
+  status(basic ? 'Booted 48K BASIC' : 'Stub ROM: open a snapshot to play');
+}
+
+romSelect.addEventListener('change', () => { applyRomChoice(); canvas.focus(); });
+
 try {
   const saved = localStorage.getItem(ROM_KEY);
-  if (saved) { spec.setRom(fromB64(saved)); spec.reset(); }
+  if (saved) realRom = fromB64(saved);
 } catch { /* storage unavailable */ }
-updateRomLabel();
+refreshRomOptions();
+if (realRom) { romSelect.value = 'basic'; applyRomChoice(); } else updateRomLabel();
 
-// If the site ships a ROM at roms/48.rom, use it when the user hasn't loaded one.
-if (!spec.hasRealRom) {
-  fetch('roms/48.rom').then((r) => (r.ok ? r.arrayBuffer() : null)).then((buf) => {
-    if (!buf || buf.byteLength !== 16384 || spec.hasRealRom) return;
-    spec.setRom(new Uint8Array(buf));
-    spec.reset();
-    updateRomLabel();
-  }).catch(() => { /* no bundled ROM */ });
-}
+fetch('roms/48.rom').then((r) => (r.ok ? r.arrayBuffer() : null)).then((buf) => {
+  if (!buf || buf.byteLength !== 16384) return;
+  bundledRom = new Uint8Array(buf);
+  if (!realRom) {
+    realRom = bundledRom;
+    refreshRomOptions();
+    romSelect.value = 'basic';
+    applyRomChoice();
+  }
+}).catch(() => { /* no bundled ROM */ });
 
 // ---------------- file loading ----------------
 async function handleFile(file) {
@@ -52,7 +79,10 @@ async function handleFile(file) {
     if (kind === 'rom') {
       if (bytes.length !== 16384) throw new Error('A 48K ROM image must be exactly 16384 bytes');
       try { localStorage.setItem(ROM_KEY, toB64(bytes)); } catch { /* ignore */ }
-      updateRomLabel();
+      realRom = bytes;
+      refreshRomOptions();
+      romSelect.value = 'basic';
+      applyRomChoice();
       status(`ROM loaded from ${file.name}. It will be remembered in this browser.`);
     } else if (kind === 'tape') {
       status(`Tape ${file.name} inserted. Typing LOAD "" for you…`);
@@ -96,11 +126,10 @@ $('pauseBtn').addEventListener('click', () => {
 });
 $('clearRomBtn').addEventListener('click', () => {
   try { localStorage.removeItem(ROM_KEY); } catch { /* ignore */ }
-  spec.setRom(null);
-  spec.reset();
-  updateRomLabel();
-  $('overlay').hidden = false;
-  status('Forgot saved ROM; using the built-in stub ROM');
+  realRom = bundledRom;
+  refreshRomOptions();
+  applyRomChoice();
+  status(bundledRom ? 'Forgot your saved ROM; using the bundled 48K ROM' : 'Forgot saved ROM; using the built-in stub ROM');
 });
 $('joyToggle').addEventListener('change', (e) => { joystickMode = e.target.checked; spec.releaseAllKeys(); pressed.clear(); });
 $('soundToggle').addEventListener('change', (e) => { soundOn = e.target.checked; if (soundOn) startAudio(); });
@@ -196,7 +225,7 @@ function runAutoScript() {
   if (!autoScript) return;
   if (autoScript.wait > 0) { autoScript.wait--; return; }
   const step = autoScript.steps[0];
-  if (!step) { autoScript = null; autoKeys = []; refreshInput(); return; }
+  if (!step) { autoScript = null; autoKeys = []; refreshInput(); status('Loading from tape…'); return; }
   if (step.frames === STEP_FRAMES) { autoKeys = step.keys; refreshInput(); }
   if (--step.frames <= 0) autoScript.steps.shift();
 }

@@ -70,6 +70,10 @@
     <button id="openBtn">Open file…</button>
     <button id="resetBtn">Reset</button>
     <button id="pauseBtn">Pause</button>
+    <select id="romSelect" aria-label="ROM" title="48K BASIC boots the Sinclair ROM; Stub ROM runs snapshots only">
+      <option value="basic">48K BASIC</option>
+      <option value="stub">Stub ROM</option>
+    </select>
     <label><input type="checkbox" id="joyToggle" checked> Arrows = Kempston (Tab fires)</label>
     <label><input type="checkbox" id="soundToggle" checked> Sound</label>
     <select id="scaleSelect" aria-label="Scale">
@@ -86,9 +90,13 @@
     <summary>Help</summary>
     <p>Load a game you own as a <code>.z80</code> or <code>.sna</code> snapshot (runs straight away) or a
       <code>.tap</code> tape image (needs a real 48K ROM; <code>LOAD ""</code> is typed for you and the tape loads instantly).</p>
-    <p>No ROM is bundled. A small built-in stub ROM handles the frame interrupt so most snapshots run without one.
-      To use BASIC or tapes, open a 16&nbsp;KB <code>.rom</code> file; it is remembered in this browser.
+    <p><strong>ROM menu:</strong> <em>48K BASIC</em> boots the real Sinclair ROM, so you can type BASIC
+      programs and load tapes. <em>Stub ROM</em> is a tiny replacement that runs snapshots only. Snapshots work
+      with either. You can also open your own 16&nbsp;KB <code>.rom</code> file, which is remembered in this browser.
       <button id="clearRomBtn">Forget saved ROM</button></p>
+    <p><strong>Typing BASIC:</strong> the 48K uses one key per keyword. At the flashing <code>K</code> cursor,
+      press <code>P</code> for PRINT, <code>G</code> for GO TO, <code>R</code> for RUN, <code>L</code> for LET,
+      <code>J</code> for LOAD. Try <code>10 PRINT "HELLO"</code> (P, then Ctrl+P for the quote mark), Enter, then R and Enter.</p>
     <table>
       <tr><td>Letters, digits, Enter, Space</td><td>Same Spectrum key</td></tr>
       <tr><td>Shift</td><td>CAPS SHIFT</td></tr>

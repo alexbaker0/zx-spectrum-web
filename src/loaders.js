@@ -115,7 +115,7 @@ export function parseTAP(b) {
 
 export function loadTAP(spec, b) {
   if (!spec.hasRealRom) {
-    throw new Error('Loading .tap files needs a real 48K ROM. Use "Load ROM" first, or load a .z80/.sna snapshot instead.');
+    throw new Error('Loading .tap files needs the 48K BASIC ROM. Choose "48K BASIC" in the ROM menu first, or load a .z80/.sna snapshot instead.');
   }
   spec.reset();
   spec.tape = { blocks: parseTAP(b), pos: 0 };

@@ -38,15 +38,18 @@ Without a real ROM there is no BASIC, so the emulator boots a tiny ROM of its ow
 * an original 5×7 character set at `$3D00` for games that print with the ROM font,
 * `RET` everywhere else, so stray calls into ROM routines return harmlessly.
 
-Most machine-code snapshots run fine with it. To use BASIC or load `.tap` files
-you need the real 48K ROM, in either of these ways:
+Most machine-code snapshots run fine with it.
 
-* **Per browser:** open a 16 KB `.rom` file. It is saved in localStorage, and
-  **Help → Forget saved ROM** removes it.
-* **For everyone:** commit it as `roms/48.rom`. The page loads it at startup.
-  Amstrad, which owns the Spectrum ROM copyright, allows it to be distributed
-  with emulators as long as the copyright message is left intact. The file
-  ships with emulators such as Fuse.
+### 48K BASIC
+
+The **ROM** menu switches between **48K BASIC** and the **Stub ROM**. BASIC is
+the default. It boots the original Sinclair ROM from `roms/48.rom`, so you can
+type programs and load `.tap` files. Snapshots run under either ROM.
+
+The ROM is © 1982 Sinclair Research Ltd. Amstrad, which owns the copyright, has
+allowed it to be distributed with emulators provided the copyright message is
+kept intact; see `roms/README.md`. You can also open your own 16 KB `.rom`
+file. It is saved in this browser, and **Help → Forget saved ROM** removes it.
 
 ## Controls
 
