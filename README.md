@@ -25,7 +25,7 @@ Then open <http://localhost:8000>. GitHub Pages works too: enable Pages for the
 | CPU | Z80 core with documented and common undocumented behaviour (IXh/IXl, SLL, DDCB register copies, X/Y flags). Passes ZEXDOC. |
 | Video | 256×192 bitmap with attributes, BRIGHT and FLASH, and a 32-pixel border whose colour is tracked per scanline. |
 | Timing | 69,888 T-states per frame, maskable interrupt at the start of each 50 Hz frame (IM 1 and IM 2). No memory contention. |
-| Input | Keyboard matrix on port `$FE`, Kempston joystick on port `$1F` (arrow keys + Tab, or a gamepad). |
+| Input | Keyboard matrix on port `$FE`. Joysticks: Kempston (port `$1F`), Sinclair Interface 2 (keys 6–0) or Cursor (keys 5–8, 0), driven by the arrow keys + Tab, touch pad or a gamepad. |
 | Sound | 1-bit beeper, box-filtered to the audio sample rate and played through an AudioWorklet. |
 | Files | `.z80` (v1, v2, v3; 48K only), `.sna` (48K), `.tap` (instant load via a trap on the ROM's LD-BYTES routine), `.rom`. |
 
@@ -59,10 +59,23 @@ file. It is saved in this browser, and **Help → Forget saved ROM** removes it.
 | Shift | CAPS SHIFT |
 | Ctrl / Left Alt | SYMBOL SHIFT |
 | Backspace | DELETE (CAPS + 0) |
-| Arrow keys | Kempston directions when the checkbox is ticked, otherwise cursor keys (CAPS + 5–8) |
-| Tab / Numpad 0 | Kempston fire |
+| Arrow keys | Joystick directions, using the type chosen in the **Joystick** menu |
+| Tab / Numpad 0 | Joystick fire |
 | Gamepad | D-pad or left stick, face buttons fire |
 | Touch | On-screen pad (8-way, slide between directions), FIRE, quick keys and a full 40-key keyboard (**⌨ Keys**). CAPS and SYM latch for the next key. Shown automatically on touch screens; toggle with **Touch controls**. |
+
+### Joystick types
+
+Games expect different joystick interfaces, so the **Joystick** menu picks which
+one the arrow keys, touch pad and gamepad drive:
+
+| Option | Behaviour |
+| --- | --- |
+| Kempston + Sinclair (default) | Both at once, which suits most games |
+| Kempston | Port `$1F` only |
+| Sinclair (6–0) | Interface 2 port 1: 6 left, 7 right, 8 down, 9 up, 0 fire |
+| Cursor (5–8, 0) | 5 left, 6 down, 7 up, 8 right, 0 fire |
+| Off | Arrow keys act as BASIC cursor keys (CAPS + 5–8) |
 
 ## My games
 

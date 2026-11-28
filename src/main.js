@@ -13,7 +13,14 @@ const image = ctx.createImageData(SCREEN_W, SCREEN_H);
 const pixels = new Uint32Array(image.data.buffer);
 
 let paused = false;
-let joystickMode = true;
+// Joystick type: which interface the arrow keys, touch pad and gamepad drive.
+//   both     Kempston and Sinclair Interface 2 at once (works for most games)
+//   kempston Kempston interface (port $1F)
+//   sinclair Sinclair Interface 2, port 1: keys 6 left, 7 right, 8 down, 9 up, 0 fire
+//   cursor   Cursor/Protek: keys 5 left, 6 down, 7 up, 8 right, 0 fire
+//   off      Arrow keys are BASIC cursor keys (CAPS + 5-8)
+let joyType = 'both';
+try { joyType = localStorage.getItem('zxweb.joy') || 'both'; } catch { /* ignore */ }
 let soundOn = true;
 
 // ---------------- status ----------------
@@ -183,7 +190,16 @@ $('clearRomBtn').addEventListener('click', () => {
   applyRomChoice();
   status(bundledRom ? 'Forgot your saved ROM; using the bundled 48K ROM' : 'Forgot saved ROM; using the built-in stub ROM');
 });
-$('joyToggle').addEventListener('change', (e) => { joystickMode = e.target.checked; spec.releaseAllKeys(); pressed.clear(); });
+const joySelect = $('joySelect');
+joySelect.value = joyType;
+if (joySelect.value !== joyType) { joyType = 'both'; joySelect.value = 'both'; }
+joySelect.addEventListener('change', () => {
+  joyType = joySelect.value;
+  try { localStorage.setItem('zxweb.joy', joyType); } catch { /* ignore */ }
+  pressed.clear();
+  refreshInput();
+  canvas.focus();
+});
 $('soundToggle').addEventListener('change', (e) => { soundOn = e.target.checked; if (soundOn) startAudio(); });
 $('scaleSelect').addEventListener('change', (e) => { document.documentElement.style.setProperty('--scale', e.target.value); });
 
@@ -229,32 +245,34 @@ touchToggle.addEventListener('change', (e) => setTouchVisible(e.target.checked))
 let gamepadBits = 0;
 let autoKeys = []; // injected key matrix entries from the auto-typer
 
+// Joystick bits (Kempston layout): right 1, left 2, down 4, up 8, fire 16
+const SINCLAIR_KEYS = [[1, [4, 3]], [2, [4, 4]], [4, [4, 2]], [8, [4, 1]], [16, [4, 0]]];
+const CURSOR_JOY_KEYS = [[1, [4, 2]], [2, [3, 4]], [4, [4, 4]], [8, [4, 3]], [16, [4, 0]]];
+const BASIC_CURSOR = [[1, [CAPS, [4, 2]]], [2, [CAPS, [3, 4]]], [4, [CAPS, [4, 4]]], [8, [CAPS, [4, 3]]], [16, [[4, 0]]]];
+
 function refreshInput() {
   spec.keyRows.fill(0x1f);
-  let joy = gamepadBits;
   const apply = (list) => { for (const [row, bit] of list) spec.keyRows[row] &= ~(1 << bit); };
+  let joy = gamepadBits | touch.joy();
   for (const code of pressed) {
-    if (joystickMode && JOY_KEYS[code] !== undefined) { joy |= JOY_KEYS[code]; continue; }
+    if (joyType !== 'off' && JOY_KEYS[code] !== undefined) { joy |= JOY_KEYS[code]; continue; }
     const k = KEYMAP[code] || CURSOR_KEYS[code];
     if (k) apply(k);
   }
   apply(autoKeys);
   apply(touch.keys());
-  const tj = touch.joy();
-  if (joystickMode) joy |= tj;
-  else {
-    // Without Kempston, the pad acts as cursor keys and fire as 0
-    if (tj & 2) apply([CAPS, [3, 4]]);
-    if (tj & 4) apply([CAPS, [4, 4]]);
-    if (tj & 8) apply([CAPS, [4, 3]]);
-    if (tj & 1) apply([CAPS, [4, 2]]);
-    if (tj & 16) apply([[4, 0]]);
+  spec.kempston = (joyType === 'both' || joyType === 'kempston') ? joy : 0;
+  if (joyType === 'both' || joyType === 'sinclair') {
+    for (const [bit, key] of SINCLAIR_KEYS) if (joy & bit) apply([key]);
+  } else if (joyType === 'cursor') {
+    for (const [bit, key] of CURSOR_JOY_KEYS) if (joy & bit) apply([key]);
+  } else if (joyType === 'off') {
+    for (const [bit, keys] of BASIC_CURSOR) if (joy & bit) apply(keys);
   }
-  spec.kempston = joy;
 }
 
 function isOurKey(code) {
-  return KEYMAP[code] || CURSOR_KEYS[code] || (joystickMode && JOY_KEYS[code] !== undefined);
+  return KEYMAP[code] || CURSOR_KEYS[code] || (joyType !== 'off' && JOY_KEYS[code] !== undefined);
 }
 
 window.addEventListener('keydown', (e) => {

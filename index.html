@@ -119,7 +119,14 @@
       <option value="basic">48K BASIC</option>
       <option value="stub">Stub ROM</option>
     </select>
-    <label><input type="checkbox" id="joyToggle" checked> Arrows = Kempston (Tab fires)</label>
+    <label>Joystick
+      <select id="joySelect" title="Which joystick interface the arrow keys (Tab = fire), touch pad and gamepad act as">
+        <option value="both">Kempston + Sinclair</option>
+        <option value="kempston">Kempston</option>
+        <option value="sinclair">Sinclair (6–0)</option>
+        <option value="cursor">Cursor (5–8, 0)</option>
+        <option value="off">Off (arrows = BASIC cursor)</option>
+      </select></label>
     <label><input type="checkbox" id="soundToggle" checked> Sound</label>
     <label><input type="checkbox" id="touchToggle"> Touch controls</label>
     <select id="scaleSelect" aria-label="Scale">
@@ -156,10 +163,10 @@
       <tr><td>Shift</td><td>CAPS SHIFT</td></tr>
       <tr><td>Ctrl / Left Alt</td><td>SYMBOL SHIFT</td></tr>
       <tr><td>Backspace</td><td>DELETE (CAPS + 0)</td></tr>
-      <tr><td>Arrow keys</td><td>Kempston joystick when the box is ticked, otherwise cursor keys (CAPS + 5–8)</td></tr>
-      <tr><td>Tab / Numpad 0</td><td>Kempston fire</td></tr>
-      <tr><td>Touch</td><td>Pad = joystick (cursor keys when Kempston is off), FIRE, quick keys, and ⌨ Keys for the full keyboard. CAPS and SYM latch for the next key.</td></tr>
-      <tr><td>Gamepad</td><td>D-pad or left stick plus face buttons as Kempston</td></tr>
+      <tr><td>Arrow keys</td><td>The joystick chosen in the Joystick menu. <em>Off</em> makes them BASIC cursor keys (CAPS + 5–8)</td></tr>
+      <tr><td>Tab / Numpad 0</td><td>Joystick fire</td></tr>
+      <tr><td>Touch</td><td>Pad = joystick (the type chosen in the Joystick menu), FIRE, quick keys, and ⌨ Keys for the full keyboard. CAPS and SYM latch for the next key.</td></tr>
+      <tr><td>Gamepad</td><td>D-pad or left stick plus face buttons, as the chosen joystick</td></tr>
       <tr><td>, . " - = ; /</td><td>Typed with SYMBOL SHIFT for you</td></tr>
     </table>
   </details>
